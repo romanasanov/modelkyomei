@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Киомей Университет — модель пяти потоков</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --surface:#fcfcfb; --card:#fff; --line:#e3e2dd; --line-s:#f0efeb;
+  --ink:#0b0b0b; --ink-2:#52514e; --ink-3:#84837c;
+  --s1:#2a78d6; --s1-soft:#dbe9fa; --s1-deep:#1b5aa6;
+  --bad:#e34948; --bad-soft:#fadedd; --warn:#eda100; --warn-soft:#fdf1d9;
+  --ok:#12805a; --ok-soft:#e6f6ef;
+  --c1:#2a78d6; --c2:#eb6834; --c3:#1baf7a; --c4:#7b61ff; --c5:#e9a23b; --c6:#84837c;
+  --f:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:14px; --max:1180px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+section{padding:30px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(20px,3vw,26px);line-height:1.14;letter-spacing:-.7px;margin:0 0 8px;font-weight:800}
+h3{font-size:16px;letter-spacing:-.3px;margin:0 0 10px;font-weight:700}
+h4{font-size:12.5px;letter-spacing:.2px;margin:0 0 10px;font-weight:700;color:var(--ink-2)}
+p{margin:10px 0}
+.lead{font-size:15.5px;color:var(--ink-2);max-width:820px}
+.sm{font-size:13px;line-height:1.5}
+.mut{color:var(--ink-3)}
+em{font-style:normal;color:var(--s1-deep);font-weight:600}
+.eyebrow{font-size:10.5px;letter-spacing:2.2px;text-transform:uppercase;color:var(--s1);font-weight:700;display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.eyebrow::after{content:"";flex:1;height:1px;background:var(--line)}
+header.hd{background:var(--ink);color:#fff;padding:30px 0 24px}
+header.hd .n{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#8fbcf0;font-weight:700}
+header.hd h1{color:#fff;margin:10px 0 8px;font-size:clamp(24px,4vw,38px);letter-spacing:-1.3px;line-height:1.06;font-weight:800}
+header.hd p{color:#c9c8c1;margin:0;max-width:790px;font-size:14.5px}
+
+/* sticky KPI */
+.sticky{position:sticky;top:0;z-index:60;background:rgba(11,11,11,.97);color:#fff;border-bottom:1px solid #2a2a28;backdrop-filter:blur(10px)}
+.srow{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+.sc{padding:10px 13px;border-left:1px solid #232321;min-width:0}
+.sc:first-child{border-left:0}
+.sc .k{font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;color:#84837c;font-weight:700;white-space:nowrap}
+.sc .v{font-size:clamp(16px,2.1vw,23px);font-weight:800;letter-spacing:-.9px;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc .s{font-size:11px;color:#a9a8a1;margin-top:2px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v.pos{color:#5fd6a4} .v.neg{color:#ff8a89} .v.wr{color:#ffc95c}
+
+/* controls */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pbtn{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 15px;font:600 13px var(--f);color:var(--ink-2);cursor:pointer;transition:.15s;white-space:nowrap}
+.pbtn:hover{border-color:var(--s1);color:var(--s1-deep)}
+.pbtn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pbtn.ghost{border-style:dashed;color:var(--ink-3)}
+.pbtn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.sp{flex:1}
+.loadbox{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:12px}
+.loadbox label{font-size:12.5px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.loadbox .lv{font:800 15px var(--f);color:var(--s1-deep);min-width:52px;text-align:right}
+.loadbox .h{grid-column:1/4;font-size:11.5px;color:var(--ink-3);margin-top:-2px}
+
+.grid{display:grid;gap:14px}
+.grid>*{min-width:0}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.gc{grid-template-columns:1fr 1.7fr;align-items:start} .gc .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.card.tint{background:#f7f9fd;border-color:var(--s1-soft)}
+.card.dark{background:var(--ink);color:#e6e5df;border-color:var(--ink)}
+.card.dark h4{color:#8fbcf0}
+
+/* stream strip */
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:6px}
+.st{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 13px;cursor:pointer;position:relative;transition:.12s;border-top:4px solid var(--c);min-width:0}
+.st:hover{border-color:var(--ink);border-top-color:var(--c)}
+.st.sel{box-shadow:0 0 0 2px var(--ink);border-color:var(--ink);border-top-color:var(--c)}
+.st.off{opacity:.55;background:#f7f7f4}
+.st .hd{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.st .nm{font-size:13.5px;font-weight:800;line-height:1.2;letter-spacing:-.2px}
+.st .rv{font-size:18px;font-weight:800;letter-spacing:-.7px;margin-top:8px;font-variant-numeric:tabular-nums}
+.st .mg{font-size:11.5px;color:var(--ink-3);margin-top:1px;font-variant-numeric:tabular-nums}
+.st .mg b{color:var(--ok)} .st .mg b.neg{color:var(--bad)}
+.st .u{font-size:11px;color:var(--ink-3);margin-top:5px}
+.st.add{border:1px dashed var(--line);border-top:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink-3);font-weight:700;font-size:13px;background:transparent;min-height:100px}
+.st.add:hover{color:var(--s1-deep);border-color:var(--s1)}
+
+/* switch */
+.sw{position:relative;display:inline-block;width:34px;height:20px;flex:none}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw i{position:absolute;inset:0;background:#cfcec8;border-radius:20px;transition:.15s;cursor:pointer}
+.sw i::after{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sw input:checked+i{background:var(--ok)}
+.sw input:checked+i::after{transform:translateX(14px)}
+.sw.sm{width:28px;height:16px} .sw.sm i::after{width:12px;height:12px} .sw.sm input:checked+i::after{transform:translateX(12px)}
+
+/* editor */
+.ed{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ed .top{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:#fafaf8}
+.ed .top .nm{font:800 19px var(--f);letter-spacing:-.5px;padding:2px 6px;margin:-2px -6px;border-radius:6px;min-width:120px}
+.ed .top .col{width:14px;height:14px;border-radius:4px;background:var(--c);flex:none}
+.ed .top select{font:600 12.5px var(--f);border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff;color:var(--ink-2)}
+.ed .body{padding:16px 18px}
+.ed .sum{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--ink);color:#fff;padding:4px 10px}
+.ed .sum div{padding:8px 8px;min-width:0}
+.ed .sum .k{font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;color:#84837c;font-weight:700}
+.ed .sum .v{font-size:17px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ed .sum .v.pos{color:#5fd6a4} .ed .sum .v.neg{color:#ff8a89}
+.ed .sum .s{font-size:11px;color:#a9a8a1}
+.ed.off .body{opacity:.45;pointer-events:none}
+.ed.off .sum{opacity:.6}
+
+.ctl{margin:0 0 13px}
+.ctl:last-child{margin-bottom:0}
+.ctl .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px;padding:0;border:0;background:none}
+.ctl label{font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.3}
+.ctl .val{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+input.num{width:92px;text-align:right;font:800 14px var(--f);color:var(--s1-deep);border:1px solid var(--line);border-radius:7px;padding:3px 7px;background:#fff;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+input.num::-webkit-outer-spin-button,input.num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input.num:focus{outline:none;border-color:var(--s1);box-shadow:0 0 0 3px var(--s1-soft)}
+.ctl .u{font-size:11px;color:var(--ink-3);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;cursor:pointer;display:block;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:var(--line-s)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--s1);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.22);margin-top:-6px}
+input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:var(--line-s)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--s1);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.22)}
+.hint{font-size:11.4px;color:var(--ink-3);margin-top:2px;line-height:1.35}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13px;color:var(--ink-2);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px}
+.kv b{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.kv .big{font-size:15px}
+
+/* row editors */
+.rows{display:flex;flex-direction:column;gap:4px}
+.rw{display:grid;grid-template-columns:28px minmax(0,1fr) 96px 90px 22px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line-s)}
+.rw.staff{grid-template-columns:28px minmax(0,1fr) 58px 96px 90px 22px}
+.rw .nm{font-size:13.5px;font-weight:600;padding:2px 5px;margin:0 -5px;border-radius:5px;min-width:0;overflow-wrap:anywhere}
+.rw .nm:focus{outline:none;background:#fff;box-shadow:0 0 0 2px var(--s1-soft),inset 0 0 0 1px var(--s1)}
+.rw .nm:hover{background:#f4f7fb}
+.rw input.num{width:100%;font-size:13px;padding:3px 6px}
+.rw .out{text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.rw.off .nm,.rw.off .out{opacity:.45;text-decoration:line-through}
+.rw.off input.num{opacity:.45}
+.rw .x{border:0;background:transparent;color:var(--ink-3);font-size:17px;cursor:pointer;line-height:1;padding:0 3px;border-radius:5px}
+.rw .x:hover{color:var(--bad);background:var(--bad-soft)}
+.rw.h{border-bottom:1px solid var(--line);padding:0 0 4px}
+.rw.h span{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-3);font-weight:700;text-align:right}
+.rw.h span:nth-child(2){text-align:left}
+.rw.tot{border-bottom:0;border-top:2px solid var(--ink);padding-top:7px}
+.rw.tot .nm{font-weight:800} .rw.tot .out{font-weight:800;color:var(--ink)}
+.addrow{border:1px dashed var(--line);background:transparent;border-radius:8px;padding:6px 12px;font:600 12.5px var(--f);color:var(--ink-3);cursor:pointer;margin-top:8px}
+.addrow:hover{color:var(--s1-deep);border-color:var(--s1)}
+.unit{font-size:10.5px;color:var(--ink-3);font-weight:600}
+
+/* ОПУ table */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:var(--r);background:var(--card);min-width:0;max-width:100%}
+.tw table{min-width:640px}
+th{text-align:left;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#fff;background:var(--ink);padding:9px 11px;font-weight:600;white-space:nowrap}
+td{padding:7px 11px;border-top:1px solid var(--line-s);vertical-align:middle;white-space:nowrap}
+th:not(:first-child),td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+td.l{text-align:left;white-space:normal;font-weight:600}
+td.l i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+tr.grp td{background:var(--ink);color:#fff;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;padding:6px 11px}
+tr.sub td{background:#fafaf8;color:var(--ink-2)}
+tr.calc td{font-weight:700;background:#f4f4f1}
+tr.calc.gp td{background:var(--s1-soft)}
+tr.calc.np td{font-size:15px}
+tr.calc.np.pos td{background:var(--ok-soft)} tr.calc.np.neg td{background:var(--bad-soft)}
+.good{color:var(--ok);font-weight:700} .badd{color:var(--bad);font-weight:700}
+
+/* charts */
+figure{margin:14px 0 0}
+figcaption{font-size:12.5px;color:var(--ink-3);margin-bottom:10px}
+.cv{width:100%;height:auto;display:block;overflow:visible}
+.gl{stroke:var(--line-s);stroke-width:1} .gl0{stroke:var(--ink-3);stroke-width:1}
+.ax{fill:var(--ink-3);font-size:11px;font-weight:600;font-family:var(--f)}
+.vl{fill:var(--ink);font-size:10.5px;font-weight:700;font-family:var(--f);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;font-size:12px;color:var(--ink-2)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+.note{border-left:3px solid var(--s1);background:#f7f9fd;border-radius:0 12px 12px 0;padding:13px 17px;margin:16px 0 0;font-size:13.5px}
+.note.warn{border-left-color:var(--warn);background:#fefaf1}
+.note.ok{border-left-color:var(--ok);background:#f2fbf7}
+.note p:first-child{margin-top:0}.note p:last-child{margin-bottom:0}
+footer{padding:24px 0 60px;color:var(--ink-3);font-size:12.8px;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:.2s;z-index:99;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+@media(max-width:1000px){
+  .g3,.g2,.gc{grid-template-columns:1fr}
+  .strip{grid-template-columns:repeat(3,1fr)}
+  .srow{grid-template-columns:repeat(3,1fr)}
+  .sc:nth-child(4){border-left:0} .sc{border-top:1px solid #232321} .sc:nth-child(-n+3){border-top:0}
+  .ed .sum{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:720px){
+  .wrap{padding:0 14px}
+  .g2,.g3{grid-template-columns:1fr}
+  .strip{grid-template-columns:repeat(2,1fr)}
+  .srow{grid-template-columns:repeat(3,1fr)}
+  .sc{padding:7px 8px} .sc .v{font-size:15px} .sc .k{font-size:8.3px;letter-spacing:1px} .sc .s{display:none}
+  .ed .sum{grid-template-columns:repeat(2,1fr)}
+  .rw{grid-template-columns:26px 1fr 80px 78px 20px;gap:6px}
+  .rw.staff{grid-template-columns:26px 1fr 46px 80px 70px 20px}
+  .loadbox{grid-template-columns:1fr auto} .loadbox label{grid-column:1/3} .loadbox .h{grid-column:1/3}
+  .card{padding:13px 14px}
+  .cv{min-width:560px} figure{overflow-x:auto}
+}
+@media print{
+  @page{size:A4;margin:11mm 10mm}
+  body{background:#fff;font-size:11px}
+  header.hd{padding:14px 0;border-radius:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sticky{position:static;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .noprint,.ed,.addrow,.pbtn,.loadbox,.st.add{display:none !important}
+  section{padding:14px 0;break-inside:auto}
+  .strip{grid-template-columns:repeat(6,1fr)}
+  .st{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tw table{min-width:0;font-size:10px} td,th{padding:4px 7px}
+  .card,tr,.st{break-inside:avoid}
+  .cv{min-width:0}
+  .brk{break-before:page}
+}
+</style>
+</head>
+<body>
+
+<header class="hd">
+  <div class="wrap">
+    <div class="n">Киомей · Университет · модель пяти потоков</div>
+    <h1>Финмодель: пять сценариев выручки на одной кухне</h1>
+    <p>Завтраки, обеды, ужины, уикэнды и доставка — каждый поток со своей пропускной способностью, чеком, фудкостом,
+    персоналом и накладными. Сверху — общие расходы заведения и обслуживание займа 10 млн. Любую строку можно
+    выключить, удалить или добавить; результат сравнивается с базой. Всё сохраняется в браузере.</p>
+  </div>
+</header>
+
+<div class="sticky">
+  <div class="wrap">
+    <div class="srow">
+      <div class="sc"><div class="k">Выручка</div><div class="v" id="k-rev">—</div><div class="s" id="k-rev-s">—</div></div>
+      <div class="sc"><div class="k">Маржа потоков</div><div class="v" id="k-ctr">—</div><div class="s" id="k-ctr-s">—</div></div>
+      <div class="sc"><div class="k">Общие расходы</div><div class="v" id="k-com">—</div><div class="s" id="k-com-s">—</div></div>
+      <div class="sc"><div class="k">Чистая прибыль</div><div class="v" id="k-np">—</div><div class="s" id="k-np-s">—</div></div>
+      <div class="sc"><div class="k">Окупаемость</div><div class="v" id="k-pb">—</div><div class="s" id="k-pb-s">—</div></div>
+      <div class="sc"><div class="k">Δ к базе</div><div class="v" id="k-dl">—</div><div class="s" id="k-dl-s">—</div></div>
+    </div>
+  </div>
+</div>
+
+<section class="noprint">
+  <div class="wrap">
+    <div class="eyebrow">Управление</div>
+    <div class="bar">
+      <button class="pbtn" data-load="80">Осторожно · 80% загрузки</button>
+      <button class="pbtn on" data-load="100">База · 100%</button>
+      <button class="pbtn" data-load="115">Уверенно · 115%</button>
+      <span class="sp"></span>
+      <button class="pbtn" id="b-savebase">Сохранить как базу</button>
+      <button class="pbtn" id="b-reset">Вернуться к базе</button>
+      <button class="pbtn ghost danger" id="b-factory">Заводские</button>
+      <button class="pbtn ghost" id="b-export">Экспорт</button>
+      <button class="pbtn ghost" id="b-import">Импорт</button>
+      <input type="file" id="f-import" accept="application/json" style="display:none">
+      <button class="pbtn ghost" onclick="window.print()">Печать</button>
+    </div>
+    <div class="loadbox">
+      <label>Общая загрузка потоков</label>
+      <input type="range" id="load" min="40" max="140" step="5" value="100">
+      <div class="lv" id="load-v">100%</div>
+      <div class="h">Множитель к заполняемости каждого потока: 80% — гости идут хуже, чем заложено, 115% — лучше. Мощность потока не превышается.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Потоки выручки</div>
+    <h2>Пять сценариев одной кухни</h2>
+    <p class="lead">Нажмите на поток, чтобы настроить его. Переключатель в углу карточки выключает поток из расчёта,
+    не удаляя настройки.</p>
+    <div class="strip" id="strip"></div>
+    <div id="editor"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Общие расходы</div>
+    <h2>То, что не зависит от потоков</h2>
+    <div class="grid gc" style="margin-top:14px">
+      <div class="col">
+        <div class="card tint" id="fin-card">
+          <h4>Финансирование</h4>
+          <div class="ctl"><div class="top"><label>Инвестиции, займ</label><div class="val"><input class="num" id="fin-inv" style="width:118px"><span class="u">₽</span></div></div></div>
+          <div class="ctl"><div class="top"><label>Ставка</label><div class="val"><input class="num" id="fin-rate" step="0.1"><span class="u">% в мес</span></div></div>
+            <input type="range" id="fin-rate-r" min="0" max="5" step="0.1"></div>
+          <div class="kv">
+            <span>Проценты в месяц</span><b id="fin-int">—</b>
+            <span>Проценты в год</span><b id="fin-int-y">—</b>
+            <span class="big">Окупаемость</span><b class="big" id="fin-pb">—</b>
+            <span>Возврат тела из прибыли</span><b id="fin-pb2">—</b>
+          </div>
+          <div class="hint" style="margin-top:8px">Проценты попадают в общие расходы отдельной строкой. Окупаемость — займ, делённый на чистую прибыль месяца; второй срок — с учётом того, что после возврата проценты исчезают.</div>
+        </div>
+        <div class="card" id="cpct-card">
+          <h4>Проценты от выручки</h4>
+          <div id="cpct"></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card" id="cstaff-card">
+          <h4>Общий персонал, с налогами</h4>
+          <div id="cstaff"></div>
+        </div>
+        <div class="card">
+          <h4>Постоянные расходы заведения, ₽ в месяц</h4>
+          <div id="cfix"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Сводный ОПУ</div>
+    <h2>База против сценария</h2>
+    <p class="lead">База — сохранённый набор допущений. Пока вы не нажали «Сохранить как базу», это заводские значения модели.</p>
+    <div class="tw" style="margin-top:14px">
+      <table id="opu"><thead><tr><th>Статья</th><th>База, ₽</th><th>Сценарий, ₽</th><th>Δ</th><th>% выручки</th></tr></thead><tbody id="tb"></tbody></table>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="card"><h4>Точка безубыточности</h4><div class="sm" id="c-be">—</div></div>
+      <div class="card"><h4>Структура</h4><div class="sm" id="c-mrg">—</div></div>
+      <div class="card"><h4>Постоянные расходы</h4><div class="sm" id="c-fix">—</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="brk">
+  <div class="wrap">
+    <div class="eyebrow">Графики</div>
+    <h2>Кто зарабатывает, а кто съедает</h2>
+    <figure><figcaption>Выручка и маржа потока после его персонала и накладных, млн ₽ в месяц</figcaption>
+      <div id="ch-str"></div>
+      <div class="legend"><span><i style="background:#c9c8c1"></i>Выручка</span><span><i style="background:#2a78d6"></i>Маржа потока</span></div>
+    </figure>
+    <figure><figcaption>От выручки к чистой прибыли, млн ₽ в месяц</figcaption>
+      <div id="ch-wf"></div>
+    </figure>
+    <div class="note" id="verdict"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Как считается.</strong> Поток: мощность = мест × оборотов × дней (для доставки — заказов в час × часов × дней);
+    гостей = мощность × заполняемость × общая загрузка, не выше мощности; выручка = гостей × чек. Из выручки потока вычитаются
+    фудкост, переменные проценты, персонал и накладные потока — получается маржа потока. Из суммы марж вычитаются общие
+    расходы: персонал, постоянные, проценты от выручки и обслуживание займа. Персонал везде указан с налогами.
+    Точка безубыточности — все постоянные, делённые на маржинальность после переменных.</p>
+    <p class="sm">Заводские значения — ориентиры из плана запуска и предложения продавцу: аренда 800 625, коммуналка 170 000,
+    займ 10 млн под 2% в месяц, чеки и фудкост по моделям «Ужины мечты» и доставки. Данные хранятся в этом браузере;
+    «Экспорт» сохраняет их в файл.</p>
+  </div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== ФАБРИКА ===================== */
+var KEY='kyomei_univer_model_v1', KEYB='kyomei_univer_model_base_v1';
+var COLORS=['#2a78d6','#eb6834','#1baf7a','#7b61ff','#e9a23b','#84837c','#d1478a','#2ab1c9'];
+var uidN=1; function uid(){ return 'r'+(uidN++)+'_'+Math.random().toString(36).slice(2,6); }
+var detN=0; function fid(){ return 'f'+(++detN); }
+var IDGEN=uid;
+function R(n,v,on){ return {id:IDGEN(),n:n,v:v,on:on!==false}; }
+function ST(n,c,s,on){ return {id:IDGEN(),n:n,c:c,s:s,on:on!==false}; }
+function factory(){
+  detN=0; IDGEN=fid;
+  var F={
+    load:100,
+    fin:{inv:10000000,rate:2},
+    streams:[
+      {id:IDGEN(),on:true,name:'Завтраки мечты',type:'hall',cap:{a:60,b:1,days:30,fill:35},check:900,food:28,
+       note:'8:00–12:00, каждый день. Кофе, выпечка, японские завтраки — быстрый чек и утренний поток из ЖК.',
+       pct:[R('Эквайринг потока',0,false)],
+       staff:[ST('Повар утренней смены',1,80000),ST('Официант-бариста',1,70000)],
+       fix:[R('Промо завтраков: витрина, карточки в ЖК',20000)]},
+      {id:IDGEN(),on:true,name:'Обеды мечты',type:'hall',cap:{a:60,b:1.5,days:22,fill:60},check:1100,food:30,
+       note:'12:00–16:00 по будням. Сеты-ланчи с фиксированной ценой, офисы и университет.',
+       pct:[],
+       staff:[ST('Повар',2,90000),ST('Официант',2,75000)],
+       fix:[R('Печать ланч-меню, тейбл-тенты',10000),R('Промо ланчей',30000)]},
+      {id:IDGEN(),on:true,name:'Ужины мечты',type:'hall',cap:{a:60,b:1.2,days:30,fill:50},check:2900,food:32,
+       note:'18:00–23:00, каждый день. Сеты «Хитори» 1 790 – «Накама» 5 990 с игристым, бар.',
+       pct:[],
+       staff:[ST('Повар',3,100000),ST('Су-шеф',1,120000),ST('Официант',3,80000),ST('Бармен',1,90000),ST('Хостес',1,60000)],
+       fix:[R('Музыка, вечерние события',40000),R('Промо ужинов',60000)]},
+      {id:IDGEN(),on:true,name:'Уикэнды мечты',type:'hall',cap:{a:60,b:2,days:8,fill:60},check:2200,food:31,
+       note:'Суббота и воскресенье 12:00–18:00. Бранч, семьи с детьми, программа.',
+       pct:[],
+       staff:[ST('Повар выходного дня',1,45000),ST('Официант выходного дня',2,35000),ST('Ведущий, детская программа',1,40000)],
+       fix:[R('Программа выходного дня, реквизит',50000)]},
+      {id:IDGEN(),on:true,name:'Доставка',type:'dlv',cap:{a:6,b:14,days:30,fill:25},check:2600,food:33,
+       note:'10:00–24:00, свой курьер, без агрегаторов. «Доминион» и радиус 500 м от метро.',
+       pct:[R('Упаковка',5),R('Курьерам, % от выручки',5)],
+       staff:[ST('Повар доставки',2,90000),ST('Курьер, оклад',2,60000)],
+       fix:[R('Сайт и приём заказов',15000),R('Промо в ЖК и районе',40000)]}
+    ],
+    common:{
+      staff:[ST('Управляющий',1,150000),ST('Шеф-повар',1,150000),ST('Менеджер зала',1,90000)],
+      fix:[R('Аренда',800625),R('Коммунальные услуги',170000),R('Бухгалтерия аутсорс',40000),R('iiko, 2 кассы',9000),
+           R('Музыка: РАО и ВОИС',10000),R('Охрана, тревожная кнопка',10000),R('Вывоз отходов',10000),R('Интернет и телефония',7000),
+           R('CRM и рассылки',15000),R('Сайт, домен, хостинг',20000),R('Маркетинг общий',150000),R('Непредвиденное',50000)],
+      pct:[R('Налог УСН',6),R('Эквайринг и банк',2),R('Хозтовары и расходники',2),R('Списания, дегустации',1.5)]
+    }
+  };
+  IDGEN=uid; return F;
+}
+
+/* ===================== СОСТОЯНИЕ ===================== */
+var S=null, BASE=null, sel=0;
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function load(){
+  try{ var b=localStorage.getItem(KEYB); BASE=b?JSON.parse(b):factory(); }catch(e){ BASE=factory(); }
+  try{ var s=localStorage.getItem(KEY); S=s?JSON.parse(s):clone(BASE); }catch(e){ S=clone(BASE); }
+  if(!S||!S.streams) S=clone(BASE);
+}
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+function toast(t){ var e=document.getElementById('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(e._t); e._t=setTimeout(function(){ e.classList.remove('on'); },1800); }
+
+/* ===================== РАСЧЁТ ===================== */
+function money(n){ return (n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('ru-RU'); }
+function mln(n){ return (n<0?'−':'')+(Math.abs(n)/1e6).toFixed(2).replace('.',','); }
+function pc(n,d){ return (isFinite(n)?n:0).toFixed(d===undefined?1:d).replace('.',',')+'%'; }
+function num(t){ var v=parseFloat(String(t).replace(/\s/g,'').replace(',','.')); return isNaN(v)?0:v; }
+function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function sumOn(arr,f){ return arr.reduce(function(a,r){ return a+(r.on?f(r):0); },0); }
+
+function calcStream(st,load){
+  var c=st.cap, cap=c.a*c.b*c.days, fillEff=Math.min(100,c.fill*load/100);
+  var units=cap*fillEff/100, rev=units*st.check;
+  var cogs=rev*st.food/100, varr=sumOn(st.pct,function(r){ return rev*r.v/100; });
+  var staff=sumOn(st.staff,function(r){ return r.c*r.s; }), fix=sumOn(st.fix,function(r){ return r.v; });
+  var ctr=rev-cogs-varr-staff-fix;
+  return {cap:cap,fill:fillEff,units:units,rev:rev,cogs:cogs,varr:varr,staff:staff,fix:fix,ctr:ctr,varPct:rev>0?(cogs+varr)/rev*100:0,on:st.on};
+}
+function calcAll(M){
+  var out={streams:[],rev:0,cogs:0,varr:0,sStaff:0,sFix:0,ctr:0};
+  M.streams.forEach(function(st){
+    var r=calcStream(st,M.load); out.streams.push(r);
+    if(!st.on) return;
+    out.rev+=r.rev; out.cogs+=r.cogs; out.varr+=r.varr; out.sStaff+=r.staff; out.sFix+=r.fix; out.ctr+=r.ctr;
+  });
+  out.cStaff=sumOn(M.common.staff,function(r){ return r.c*r.s; });
+  out.cFix=sumOn(M.common.fix,function(r){ return r.v; });
+  out.cPct=sumOn(M.common.pct,function(r){ return out.rev*r.v/100; });
+  out.interest=M.fin.inv*M.fin.rate/100;
+  out.common=out.cStaff+out.cFix+out.cPct+out.interest;
+  out.np=out.ctr-out.common;
+  out.gp=out.rev-out.cogs;
+  out.ex=out.cogs+out.varr+out.sStaff+out.sFix+out.common;
+  out.varPct=out.rev>0?(out.cogs+out.varr+out.cPct)/out.rev*100:0;
+  out.fixed=out.sStaff+out.sFix+out.cStaff+out.cFix+out.interest;
+  out.be=out.varPct<100?out.fixed/(1-out.varPct/100):Infinity;
+  out.pb=out.np>0?M.fin.inv/out.np:Infinity;
+  out.pb2=(out.np+out.interest)>0?M.fin.inv/(out.np+out.interest):Infinity;
+  return out;
+}
+
+/* ===================== ПОТОКИ: ЛЕНТА ===================== */
+var LBL={
+  hall:{a:['Посадочных мест','мест',10,150,1],b:['Оборотов посадки за сервис','раз',0.2,4,0.1],days:['Дней работы в месяц','дн',1,31,1],fill:['Заполняемость','%',0,100,1],check:['Средний чек на гостя','₽',300,8000,50],u:'гостей',cap:'Мощность, гостей в месяц'},
+  dlv:{a:['Заказов в час — мощность кухни','зак/ч',1,30,0.5],b:['Часов доставки в день','ч',4,16,1],days:['Дней в месяц','дн',1,31,1],fill:['Загрузка мощности','%',0,100,1],check:['Средний чек заказа','₽',300,8000,50],u:'заказов',cap:'Мощность, заказов в месяц'}
+};
+function buildStrip(){
+  var C=calcAll(S), h='';
+  S.streams.forEach(function(st,i){
+    var r=C.streams[i], col=COLORS[i%COLORS.length];
+    h+='<div class="st'+(i===sel?' sel':'')+(st.on?'':' off')+'" data-i="'+i+'" style="--c:'+col+'">'+
+      '<div class="hd"><div class="nm">'+esc(st.name)+'</div><label class="sw sm" title="включить / выключить"><input type="checkbox" data-tg="'+i+'"'+(st.on?' checked':'')+'><i></i></label></div>'+
+      '<div class="rv">'+mln(r.rev)+' млн</div>'+
+      '<div class="mg">маржа <b'+(r.ctr<0?' class="neg"':'')+'>'+mln(r.ctr)+'</b> · '+pc(r.rev>0?r.ctr/r.rev*100:0,0)+'</div>'+
+      '<div class="u">'+Math.round(r.units).toLocaleString('ru-RU')+' '+LBL[st.type].u+' · чек '+money(st.check)+'</div></div>';
+  });
+  h+='<div class="st add" id="st-add">+ Добавить поток</div>';
+  document.getElementById('strip').innerHTML=h;
+  document.querySelectorAll('#strip .st[data-i]').forEach(function(el){
+    el.addEventListener('click',function(e){ if(e.target.closest('.sw')) return; sel=+el.dataset.i; buildStrip(); buildEditor(); });
+  });
+  document.querySelectorAll('#strip [data-tg]').forEach(function(el){
+    el.addEventListener('change',function(){ S.streams[+el.dataset.tg].on=el.checked; save(); buildStrip(); buildEditor(); paint(); });
+  });
+  document.getElementById('st-add').addEventListener('click',function(){
+    S.streams.push({id:uid(),on:true,name:'Новый поток',type:'hall',cap:{a:60,b:1,days:30,fill:40},check:1500,food:30,note:'',pct:[],staff:[],fix:[]});
+    sel=S.streams.length-1; save(); buildStrip(); buildEditor(); paint();
+    var n=document.querySelector('#editor .top .nm'); if(n){ n.focus(); document.execCommand && document.execCommand('selectAll',false,null); }
+  });
+}
+
+/* ===================== ПОТОКИ: РЕДАКТОР ===================== */
+function ctlHTML(id,label,unit,min,max,step,val,hint){
+  return '<div class="ctl"><div class="top"><label>'+label+'</label><div class="val"><input class="num" data-k="'+id+'" value="'+(+val.toFixed(2))+'" step="'+step+'"><span class="u">'+unit+'</span></div></div>'+
+    '<input type="range" data-r="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">'+(hint?'<div class="hint">'+hint+'</div>':'')+'</div>';
+}
+function rowsHTML(list,kind,scope){
+  var h='';
+  if(kind==='staff') h+='<div class="rw staff h"><span></span><span>Роль</span><span>чел</span><span>оклад с налогами</span><span>итого</span><span></span></div>';
+  else h+='<div class="rw h"><span></span><span>Статья</span><span>'+(kind==='pct'?'% выручки':'₽ в мес')+'</span><span>'+(kind==='pct'?'₽ в мес':'')+'</span><span></span></div>';
+  list.forEach(function(r){
+    var base='data-scope="'+scope+'" data-kind="'+kind+'" data-id="'+r.id+'"';
+    if(kind==='staff'){
+      h+='<div class="rw staff'+(r.on?'':' off')+'" data-row="'+r.id+'"><label class="sw sm"><input type="checkbox" '+base+' data-f="on"'+(r.on?' checked':'')+'><i></i></label>'+
+        '<span class="nm" contenteditable="true" '+base+' data-f="n">'+esc(r.n)+'</span>'+
+        '<input class="num" '+base+' data-f="c" value="'+r.c+'" step="1">'+
+        '<input class="num" '+base+' data-f="s" value="'+r.s+'" step="1000">'+
+        '<span class="out" data-out="'+r.id+'">'+money(r.c*r.s)+'</span>'+
+        '<button class="x" '+base+' data-f="del" title="удалить">×</button></div>';
+    } else {
+      h+='<div class="rw'+(r.on?'':' off')+'" data-row="'+r.id+'"><label class="sw sm"><input type="checkbox" '+base+' data-f="on"'+(r.on?' checked':'')+'><i></i></label>'+
+        '<span class="nm" contenteditable="true" '+base+' data-f="n">'+esc(r.n)+'</span>'+
+        '<input class="num" '+base+' data-f="v" value="'+r.v+'" step="'+(kind==='pct'?'0.5':'1000')+'">'+
+        '<span class="out" data-out="'+r.id+'">'+(kind==='pct'?'—':'')+'</span>'+
+        '<button class="x" '+base+' data-f="del" title="удалить">×</button></div>';
+    }
+  });
+  var tot=kind==='staff'?sumOn(list,function(r){return r.c*r.s;}):kind==='fix'?sumOn(list,function(r){return r.v;}):null;
+  h+='<div class="rw'+(kind==='staff'?' staff':'')+' tot"><span></span><span class="nm">Итого</span>'+(kind==='staff'?'<span class="out" data-tot="cnt-'+scope+'-'+kind+'">'+sumOn(list,function(r){return r.c;})+'</span>':'')+'<span></span><span class="out" data-tot="'+scope+'-'+kind+'">'+(tot===null?'—':money(tot))+'</span><span></span></div>';
+  h+='<button class="addrow" data-add="'+kind+'" data-scope="'+scope+'">+ строка</button>';
+  return h;
+}
+function buildEditor(){
+  var st=S.streams[sel]; var box=document.getElementById('editor');
+  if(!st){ box.innerHTML=''; return; }
+  var L=LBL[st.type], col=COLORS[sel%COLORS.length];
+  var h='<div class="ed'+(st.on?'':' off')+'" style="--c:'+col+'">'+
+    '<div class="top"><span class="col"></span><span class="nm" contenteditable="true" id="ed-name">'+esc(st.name)+'</span>'+
+    '<select id="ed-type"><option value="hall"'+(st.type==='hall'?' selected':'')+'>Зал</option><option value="dlv"'+(st.type==='dlv'?' selected':'')+'>Доставка</option></select>'+
+    '<label class="sw"><input type="checkbox" id="ed-on"'+(st.on?' checked':'')+'><i></i></label><span class="sp"></span>'+
+    '<button class="pbtn ghost" id="ed-dup">Дублировать</button><button class="pbtn ghost danger" id="ed-del">Удалить поток</button></div>'+
+    '<div class="sum">'+
+      '<div><div class="k">Выручка</div><div class="v" id="es-rev">—</div><div class="s" id="es-units">—</div></div>'+
+      '<div><div class="k">Фудкост и переменные</div><div class="v" id="es-var">—</div><div class="s" id="es-var-s">—</div></div>'+
+      '<div><div class="k">Персонал потока</div><div class="v" id="es-staff">—</div><div class="s" id="es-staff-s">—</div></div>'+
+      '<div><div class="k">Накладные потока</div><div class="v" id="es-fix">—</div><div class="s">&nbsp;</div></div>'+
+      '<div><div class="k">Маржа потока</div><div class="v" id="es-ctr">—</div><div class="s" id="es-ctr-s">—</div></div>'+
+    '</div>'+
+    '<div class="body">'+
+      '<div class="hint" style="margin-bottom:12px"><span class="nm" contenteditable="true" id="ed-note" style="font-size:13px;color:var(--ink-2)">'+esc(st.note||'Описание потока')+'</span></div>'+
+      '<div class="grid g2">'+
+        '<div class="card"><h4>Пропускная способность и выручка</h4>'+
+          ctlHTML('a',L.a[0],L.a[1],L.a[2],L.a[3],L.a[4],st.cap.a)+
+          ctlHTML('b',L.b[0],L.b[1],L.b[2],L.b[3],L.b[4],st.cap.b)+
+          ctlHTML('days',L.days[0],L.days[1],L.days[2],L.days[3],L.days[4],st.cap.days)+
+          ctlHTML('fill',L.fill[0],L.fill[1],L.fill[2],L.fill[3],L.fill[4],st.cap.fill,'умножается на общую загрузку <b id="ed-load">'+S.load+'%</b>')+
+          ctlHTML('check',L.check[0],L.check[1],L.check[2],L.check[3],L.check[4],st.check)+
+          '<div class="kv"><span>'+L.cap+'</span><b id="ec-cap">—</b><span>Фактически, '+L.u+'</span><b id="ec-units">—</b><span class="big">Выручка в месяц</span><b class="big" id="ec-rev">—</b></div>'+
+        '</div>'+
+        '<div class="card"><h4>Себестоимость и переменные</h4>'+
+          ctlHTML('food','Фудкост','% выручки',15,50,0.5,st.food)+
+          '<div class="kv" style="margin-bottom:12px"><span>Себестоимость продуктов</span><b id="ec-cogs">—</b></div>'+
+          '<h4>Переменные, % от выручки потока</h4><div class="rows" id="rows-pct">'+rowsHTML(st.pct,'pct','s')+'</div>'+
+        '</div>'+
+        '<div class="card"><h4>Персонал потока, с налогами</h4><div class="rows" id="rows-staff">'+rowsHTML(st.staff,'staff','s')+'</div></div>'+
+        '<div class="card"><h4>Накладные потока, ₽ в месяц</h4><div class="rows" id="rows-fix">'+rowsHTML(st.fix,'fix','s')+'</div></div>'+
+      '</div>'+
+    '</div></div>';
+  box.innerHTML=h;
+  /* события редактора */
+  var q=function(s){ return box.querySelector(s); };
+  q('#ed-name').addEventListener('input',function(){ st.name=this.textContent.trim()||'Поток'; save(); var c=document.querySelector('#strip .st.sel .nm'); if(c) c.textContent=st.name; paint(); });
+  q('#ed-name').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); this.blur(); } });
+  q('#ed-note').addEventListener('input',function(){ st.note=this.textContent; save(); });
+  q('#ed-type').addEventListener('change',function(){ st.type=this.value; if(st.type==='dlv'&&st.cap.a>30){ st.cap.a=6; st.cap.b=14; } if(st.type==='hall'&&st.cap.a<10){ st.cap.a=60; st.cap.b=1; } save(); buildStrip(); buildEditor(); paint(); });
+  q('#ed-on').addEventListener('change',function(){ st.on=this.checked; save(); buildStrip(); buildEditor(); paint(); });
+  q('#ed-dup').addEventListener('click',function(){ var c=clone(st); c.id=uid(); c.name=st.name+' (копия)'; [c.pct,c.staff,c.fix].forEach(function(l){ l.forEach(function(r){ r.id=uid(); }); }); S.streams.splice(sel+1,0,c); sel++; save(); buildStrip(); buildEditor(); paint(); });
+  q('#ed-del').addEventListener('click',function(){ if(!confirm('Удалить поток «'+st.name+'»?')) return; S.streams.splice(sel,1); sel=Math.max(0,sel-1); save(); buildStrip(); buildEditor(); paint(); });
+  box.querySelectorAll('input.num[data-k]').forEach(function(inp){
+    inp.addEventListener('input',function(){ var v=num(this.value); setCap(st,this.dataset.k,v); var r=box.querySelector('[data-r="'+this.dataset.k+'"]'); if(r) r.value=v; save(); paint(); });
+  });
+  box.querySelectorAll('input[type=range][data-r]').forEach(function(r){
+    r.addEventListener('input',function(){ var v=+this.value; setCap(st,this.dataset.r,v); var n=box.querySelector('[data-k="'+this.dataset.r+'"]'); if(n) n.value=(+v.toFixed(2)); save(); paint(); });
+  });
+  bindRows(box,st);
+  paint();
+}
+function setCap(st,k,v){ if(k==='check') st.check=v; else if(k==='food') st.food=v; else st.cap[k]=v; }
+function listOf(scope,kind){ var o=scope==='s'?S.streams[sel]:S.common; return o[kind]; }
+function bindRows(root,st){
+  root.querySelectorAll('[data-kind][data-f]').forEach(function(el){
+    var scope=el.dataset.scope, kind=el.dataset.kind, id=el.dataset.id, f=el.dataset.f;
+    var find=function(){ return listOf(scope,kind).find(function(r){ return r.id===id; }); };
+    if(f==='del'){ el.addEventListener('click',function(){ var l=listOf(scope,kind); var i=l.findIndex(function(r){return r.id===id;}); if(i>=0) l.splice(i,1); save(); rebuildRows(scope,kind); paint(); }); return; }
+    if(f==='on'){ el.addEventListener('change',function(){ var r=find(); if(!r) return; r.on=el.checked; el.closest('.rw').classList.toggle('off',!r.on); save(); paint(); }); return; }
+    if(f==='n'){ el.addEventListener('input',function(){ var r=find(); if(r){ r.n=el.textContent.trim(); save(); } });
+      el.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); el.blur(); } }); return; }
+    el.addEventListener('input',function(){ var r=find(); if(!r) return; r[f]=num(el.value); save(); paint(); });
+  });
+  root.querySelectorAll('.addrow').forEach(function(b){
+    b.addEventListener('click',function(){
+      var scope=b.dataset.scope, kind=b.dataset.add, l=listOf(scope,kind);
+      l.push(kind==='staff'?ST('Новая роль',1,60000):kind==='pct'?R('Новая статья',1):R('Новая статья',10000));
+      save(); rebuildRows(scope,kind); paint();
+      var last=l[l.length-1], nm=document.querySelector('.rw[data-row="'+last.id+'"] .nm'); if(nm){ nm.focus(); try{ document.execCommand('selectAll',false,null); }catch(e){} }
+    });
+  });
+}
+function rebuildRows(scope,kind){
+  var host=scope==='s'?document.getElementById('rows-'+kind):document.getElementById(kind==='staff'?'cstaff':kind==='pct'?'cpct':'cfix');
+  if(!host) return;
+  host.innerHTML=rowsHTML(listOf(scope,kind),kind,scope);
+  bindRows(host,null);
+}
+
+/* ===================== ОБЩИЕ ===================== */
+function buildCommon(){
+  document.getElementById('cstaff').innerHTML=rowsHTML(S.common.staff,'staff','c');
+  document.getElementById('cpct').innerHTML=rowsHTML(S.common.pct,'pct','c');
+  document.getElementById('cfix').innerHTML=rowsHTML(S.common.fix,'fix','c');
+  ['cstaff','cpct','cfix'].forEach(function(i){ bindRows(document.getElementById(i),null); });
+  var inv=document.getElementById('fin-inv'), rate=document.getElementById('fin-rate'), rr=document.getElementById('fin-rate-r');
+  inv.value=money(S.fin.inv); rate.value=S.fin.rate; rr.value=S.fin.rate;
+  inv.onchange=function(){ S.fin.inv=num(this.value); this.value=money(S.fin.inv); save(); paint(); };
+  rate.oninput=function(){ S.fin.rate=num(this.value); rr.value=S.fin.rate; save(); paint(); };
+  rr.oninput=function(){ S.fin.rate=+this.value; rate.value=S.fin.rate; save(); paint(); };
+  var ld=document.getElementById('load'); ld.value=S.load;
+  ld.oninput=function(){ S.load=+this.value; syncLoadBtns(); save(); paint(); };
+  document.querySelectorAll('[data-load]').forEach(function(b){ b.addEventListener('click',function(){ S.load=+b.dataset.load; ld.value=S.load; syncLoadBtns(); save(); paint(); }); });
+  syncLoadBtns();
+}
+function syncLoadBtns(){ document.querySelectorAll('[data-load]').forEach(function(b){ b.classList.toggle('on',+b.dataset.load===S.load); }); document.getElementById('load-v').textContent=S.load+'%'; }
+
+/* ===================== ВЫВОД ===================== */
+var $=function(i){ return document.getElementById(i); };
+function set(i,t){ var e=$(i); if(e) e.textContent=t; }
+function paint(){
+  var C=calcAll(S), B=calcAll(BASE);
+  /* KPI */
+  set('k-rev',mln(C.rev)+' млн'); set('k-rev-s',C.streams.filter(function(r){return r.on;}).length+' потоков · ТБУ '+mln(C.be)+' млн');
+  set('k-ctr',mln(C.ctr)+' млн'); set('k-ctr-s',pc(C.rev>0?C.ctr/C.rev*100:0)+' выручки');
+  set('k-com',mln(C.common)+' млн'); set('k-com-s','в т.ч. проценты '+money(C.interest));
+  set('k-np',mln(C.np)+' млн'); $('k-np').className='v '+(C.np>=0?'pos':'neg'); set('k-np-s','рентабельность '+pc(C.rev>0?C.np/C.rev*100:0));
+  set('k-pb',isFinite(C.pb)?fmtMonths(C.pb):'—'); $('k-pb').className='v '+(!isFinite(C.pb)?'neg':C.pb<=24?'pos':'wr'); set('k-pb-s',isFinite(C.pb)?'займ '+mln(S.fin.inv)+' млн из прибыли':'прибыли нет');
+  var d=C.np-B.np; set('k-dl',(d>0?'+':'')+mln(d)+' млн'); $('k-dl').className='v '+(d>=0?'pos':'neg'); set('k-dl-s','база '+mln(B.np)+' млн');
+  /* лента */
+  S.streams.forEach(function(st,i){ var r=C.streams[i], el=document.querySelector('#strip .st[data-i="'+i+'"]'); if(!el) return;
+    el.querySelector('.rv').textContent=mln(r.rev)+' млн';
+    el.querySelector('.mg').innerHTML='маржа <b'+(r.ctr<0?' class="neg"':'')+'>'+mln(r.ctr)+'</b> · '+pc(r.rev>0?r.ctr/r.rev*100:0,0);
+    el.querySelector('.u').textContent=Math.round(r.units).toLocaleString('ru-RU')+' '+LBL[st.type].u+' · чек '+money(st.check); });
+  /* редактор */
+  var st=S.streams[sel]; if(st&&$('es-rev')){ var r=C.streams[sel];
+    set('es-rev',mln(r.rev)+' млн'); set('es-units',Math.round(r.units).toLocaleString('ru-RU')+' '+LBL[st.type].u+' · '+pc(r.fill,0)+' от мощности');
+    set('es-var',mln(r.cogs+r.varr)+' млн'); set('es-var-s',pc(r.varPct)+' выручки');
+    set('es-staff',mln(r.staff)+' млн'); set('es-staff-s',pc(r.rev>0?r.staff/r.rev*100:0)+' выручки');
+    set('es-fix',money(r.fix));
+    set('es-ctr',mln(r.ctr)+' млн'); $('es-ctr').className='v '+(r.ctr>=0?'pos':'neg'); set('es-ctr-s',pc(r.rev>0?r.ctr/r.rev*100:0)+' выручки');
+    set('ec-cap',Math.round(r.cap).toLocaleString('ru-RU')); set('ec-units',Math.round(r.units).toLocaleString('ru-RU')); set('ec-rev',money(r.rev)); set('ec-cogs',money(r.cogs)); set('ed-load',S.load+'%');
+    st.pct.forEach(function(p){ var o=document.querySelector('#rows-pct [data-out="'+p.id+'"]'); if(o) o.textContent=money(r.rev*p.v/100); });
+    st.staff.forEach(function(p){ var o=document.querySelector('#rows-staff [data-out="'+p.id+'"]'); if(o) o.textContent=money(p.c*p.s); });
+    var t; t=document.querySelector('[data-tot="s-staff"]'); if(t) t.textContent=money(sumOn(st.staff,function(x){return x.c*x.s;}));
+    t=document.querySelector('[data-tot="cnt-s-staff"]'); if(t) t.textContent=sumOn(st.staff,function(x){return x.c;});
+    t=document.querySelector('[data-tot="s-fix"]'); if(t) t.textContent=money(sumOn(st.fix,function(x){return x.v;}));
+    t=document.querySelector('[data-tot="s-pct"]'); if(t) t.textContent=money(r.varr);
+  }
+  /* общие */
+  S.common.pct.forEach(function(p){ var o=document.querySelector('#cpct [data-out="'+p.id+'"]'); if(o) o.textContent=money(C.rev*p.v/100); });
+  S.common.staff.forEach(function(p){ var o=document.querySelector('#cstaff [data-out="'+p.id+'"]'); if(o) o.textContent=money(p.c*p.s); });
+  var t; t=document.querySelector('[data-tot="c-staff"]'); if(t) t.textContent=money(C.cStaff);
+  t=document.querySelector('[data-tot="cnt-c-staff"]'); if(t) t.textContent=sumOn(S.common.staff,function(x){return x.c;});
+  t=document.querySelector('[data-tot="c-fix"]'); if(t) t.textContent=money(C.cFix);
+  t=document.querySelector('[data-tot="c-pct"]'); if(t) t.textContent=money(C.cPct);
+  set('fin-int',money(C.interest)+' ₽'); set('fin-int-y',money(C.interest*12)+' ₽');
+  set('fin-pb',isFinite(C.pb)?fmtMonths(C.pb):'не окупается'); set('fin-pb2',isFinite(C.pb2)?fmtMonths(C.pb2):'—');
+  buildOPU(C,B); paintCards(C,B); drawStreams(C); drawWF(C); verdict(C,B);
+}
+function fmtMonths(m){ if(m<1) return '< 1 мес'; if(m<24) return m.toFixed(1).replace('.',',')+' мес'; return (m/12).toFixed(1).replace('.',',')+' лет'; }
+
+function buildOPU(C,B){
+  var h='', rev=C.rev||1;
+  function row(name,b,s,cls,invert,color){
+    var dd=s-b, good=invert?dd<=0:dd>=0;
+    return '<tr class="'+(cls||'')+'"><td class="l">'+(color?'<i style="background:'+color+'"></i>':'')+name+'</td><td>'+money(b)+'</td><td>'+money(s)+'</td>'+
+      '<td><span class="'+(Math.abs(dd)<1?'':(good?'good':'badd'))+'">'+(dd>0?'+':'')+money(dd)+'</span></td><td>'+pc(s/rev*100)+'</td></tr>';
+  }
+  function grp(n){ return '<tr class="grp"><td colspan="5">'+n+'</td></tr>'; }
+  function bs(st,f){ var j=BASE.streams.findIndex(function(x){return x.id===st.id;}); var b=j>=0?B.streams[j]:null; return b&&BASE.streams[j].on?b[f]:0; }
+  h+=grp('Выручка по потокам');
+  S.streams.forEach(function(st,i){ var r=C.streams[i]; h+=row(esc(st.name)+(st.on?'':' <span class="mut">(выкл)</span>'),bs(st,'rev'),st.on?r.rev:0,'',false,COLORS[i%COLORS.length]); });
+  h+=row('Итого выручка',B.rev,C.rev,'calc',false);
+  h+=grp('Себестоимость');
+  h+=row('Фудкост',B.cogs,C.cogs,'',true);
+  h+=row('Валовая прибыль',B.gp,C.gp,'calc gp',false);
+  h+=grp('Расходы потоков');
+  h+=row('Переменные потоков: упаковка, курьеры',B.varr,C.varr,'',true);
+  h+=row('Персонал потоков',B.sStaff,C.sStaff,'',true);
+  h+=row('Накладные потоков',B.sFix,C.sFix,'',true);
+  h+=row('Маржа потоков',B.ctr,C.ctr,'calc gp',false);
+  h+=grp('Общие расходы');
+  h+=row('Общий персонал',B.cStaff,C.cStaff,'',true);
+  S.common.fix.forEach(function(r){ var b=BASE.common.fix.find(function(x){return x.id===r.id;}); h+=row(esc(r.n)+(r.on?'':' <span class="mut">(выкл)</span>'),b&&b.on?b.v:0,r.on?r.v:0,'sub',true); });
+  S.common.pct.forEach(function(r){ var b=BASE.common.pct.find(function(x){return x.id===r.id;}); h+=row(esc(r.n)+' · '+r.v+'%'+(r.on?'':' <span class="mut">(выкл)</span>'),b&&b.on?B.rev*b.v/100:0,r.on?C.rev*r.v/100:0,'sub',true); });
+  h+=row('Проценты по займу · '+S.fin.rate+'% в мес',B.interest,C.interest,'sub',true);
+  h+=row('Итого общие',B.common,C.common,'calc',true);
+  h+=grp('Итог');
+  h+=row('Все расходы',B.ex,C.ex,'calc',true);
+  h+=row('Чистая прибыль',B.np,C.np,'calc np '+(C.np>=0?'pos':'neg'),false);
+  h+='<tr class="sub"><td class="l">Рентабельность</td><td>'+pc(B.rev>0?B.np/B.rev*100:0)+'</td><td>'+pc(C.rev>0?C.np/C.rev*100:0)+'</td><td></td><td></td></tr>';
+  h+='<tr class="sub"><td class="l">Точка безубыточности, выручка</td><td>'+money(B.be)+'</td><td>'+money(C.be)+'</td><td></td><td></td></tr>';
+  h+='<tr class="sub"><td class="l">Окупаемость займа '+mln(S.fin.inv)+' млн</td><td>'+(isFinite(B.pb)?fmtMonths(B.pb):'—')+'</td><td>'+(isFinite(C.pb)?fmtMonths(C.pb):'—')+'</td><td></td><td></td></tr>';
+  document.getElementById('tb').innerHTML=h;
+}
+function paintCards(C,B){
+  $('c-be').innerHTML='<strong>'+mln(C.be)+' млн ₽</strong> выручки в месяц. Сейчас '+mln(C.rev)+' млн — '+
+    (C.rev>=C.be?'<span class="good">выше на '+mln(C.rev-C.be)+' млн</span>':'<span class="badd">ниже на '+mln(C.be-C.rev)+' млн</span>')+'. В базе ТБУ '+mln(B.be)+' млн.';
+  $('c-mrg').innerHTML='Переменные <strong>'+pc(C.varPct)+'</strong> выручки: фудкост '+pc(C.rev>0?C.cogs/C.rev*100:0)+', переменные потоков '+pc(C.rev>0?C.varr/C.rev*100:0)+', проценты от выручки '+pc(C.rev>0?C.cPct/C.rev*100:0)+'. Каждый рубль выручки даёт '+Math.round(100-C.varPct)+' копеек на постоянные.';
+  $('c-fix').innerHTML='<strong>'+mln(C.fixed)+' млн ₽</strong> в месяц не зависят от выручки: персонал '+mln(C.sStaff+C.cStaff)+' млн, помещение и постоянные '+mln(C.cFix)+' млн, накладные потоков '+money(C.sFix)+', проценты '+money(C.interest)+'.';
+}
+function verdict(C,B){
+  var best=null, worst=null;
+  S.streams.forEach(function(st,i){ if(!st.on) return; var r=C.streams[i]; if(!best||r.ctr>best.r.ctr) best={st:st,r:r}; if(!worst||r.ctr<worst.r.ctr) worst={st:st,r:r}; });
+  var t='';
+  if(best) t+='<p><strong>Больше всего приносит «'+esc(best.st.name)+'»</strong> — '+mln(best.r.ctr)+' млн маржи при '+mln(best.r.rev)+' млн выручки. ';
+  if(worst&&worst!==best) t+=(worst.r.ctr<0?'<strong>«'+esc(worst.st.name)+'» работает в минус</strong> — '+mln(worst.r.ctr)+' млн: либо поднять загрузку и чек, либо выключить.':'Слабее всех «'+esc(worst.st.name)+'» — '+mln(worst.r.ctr)+' млн маржи.')+'</p>';
+  t+='<p>Общие расходы '+mln(C.common)+' млн в месяц, из них проценты по займу '+money(C.interest)+'. '+(C.np>=0?'Прибыль '+mln(C.np)+' млн, займ возвращается за '+fmtMonths(C.pb)+'.':'Маржи потоков не хватает на общие расходы: минус '+mln(-C.np)+' млн в месяц. До безубыточности не хватает '+mln(C.be-C.rev)+' млн выручки.')+'</p>';
+  $('verdict').innerHTML=t; $('verdict').className='note '+(C.np>=0?'ok':'warn');
+}
+
+/* ===================== ГРАФИКИ ===================== */
+function drawStreams(C){
+  var items=[]; S.streams.forEach(function(st,i){ if(st.on) items.push([st.name,C.streams[i].rev,C.streams[i].ctr,COLORS[i%COLORS.length]]); });
+  if(!items.length){ $('ch-str').innerHTML='<p class="mut">Все потоки выключены.</p>'; return; }
+  var W=940,H=290,L=48,Rr=14,T=22,Bt=52, iw=W-L-Rr, ih=H-T-Bt;
+  var mx=0,mn=0; items.forEach(function(x){ mx=Math.max(mx,x[1],x[2]); mn=Math.min(mn,x[2]); }); mx=mx*1.12||1; mn=Math.min(mn*1.2,0);
+  var y=function(v){ return T+ih-(v-mn)/(mx-mn)*ih; }, bw=iw/items.length, s='';
+  var step=niceStep((mx-mn)/5);
+  for(var g=Math.ceil(mn/step)*step; g<=mx; g+=step) s+='<line class="gl" x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(g)+'" y2="'+y(g)+'"/><text class="ax" x="'+(L-8)+'" y="'+(y(g)+4)+'" text-anchor="end">'+(g/1e6).toFixed(1).replace('.',',')+'</text>';
+  s+='<line class="gl0" x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(0)+'" y2="'+y(0)+'"/>';
+  items.forEach(function(it,i){
+    var x0=L+i*bw+bw*0.16, w=bw*0.31;
+    [[it[1],'#c9c8c1',0],[it[2],it[3],w+bw*0.04]].forEach(function(p){
+      var v=p[0], y1=y(Math.max(0,v)), y2=y(Math.min(0,v));
+      s+='<rect x="'+(x0+p[2])+'" y="'+y1+'" width="'+w+'" height="'+Math.max(1,y2-y1)+'" rx="2" fill="'+p[1]+'"><title>'+money(v)+' ₽</title></rect>';
+      s+='<text class="vl" x="'+(x0+p[2]+w/2)+'" y="'+(v>=0?y1-5:y2+12)+'" text-anchor="middle">'+mln(v)+'</text>';
+    });
+    s+='<text class="ax" x="'+(L+i*bw+bw/2)+'" y="'+(T+ih+18)+'" text-anchor="middle">'+esc(it[0])+'</text>';
+    s+='<text class="ax" x="'+(L+i*bw+bw/2)+'" y="'+(T+ih+33)+'" text-anchor="middle" style="fill:#a9a8a1;font-weight:500">маржа '+pc(it[1]>0?it[2]/it[1]*100:0,0)+'</text>';
+  });
+  $('ch-str').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" class="cv" preserveAspectRatio="xMidYMid meet">'+s+'</svg>';
+}
+function drawWF(C){
+  var steps=[['Выручка',C.rev,'t'],['Фудкост',-C.cogs],['Переменные потоков',-C.varr],['Персонал потоков',-C.sStaff],['Накладные потоков',-C.sFix],
+    ['Общий персонал',-C.cStaff],['Постоянные',-C.cFix],['% от выручки',-C.cPct],['Проценты по займу',-C.interest],['Чистая прибыль',C.np,'t']];
+  var W=940,H=300,L=48,Rr=14,T=22,Bt=62, iw=W-L-Rr, ih=H-T-Bt;
+  var mx=Math.max(C.rev,1)*1.08, mn=Math.min(0,C.np*1.2);
+  var y=function(v){ return T+ih-(v-mn)/(mx-mn)*ih; }, bw=iw/steps.length, s='', run=0;
+  var step=niceStep((mx-mn)/5);
+  for(var g=Math.ceil(mn/step)*step; g<=mx; g+=step) s+='<line class="gl" x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(g)+'" y2="'+y(g)+'"/><text class="ax" x="'+(L-8)+'" y="'+(y(g)+4)+'" text-anchor="end">'+(g/1e6).toFixed(1).replace('.',',')+'</text>';
+  s+='<line class="gl0" x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y(0)+'" y2="'+y(0)+'"/>';
+  steps.forEach(function(it,i){
+    var x0=L+i*bw+bw*0.18, w=bw*0.64, a,b,col;
+    if(it[2]==='t'){ a=0; b=it[1]; run=it[1]; col=it[1]>=0?(i===0?'#84837c':'#12805a'):'#e34948'; }
+    else { a=run; b=run+it[1]; run=b; col='#eb6834'; }
+    var y1=y(Math.max(a,b)), y2=y(Math.min(a,b));
+    s+='<rect x="'+x0+'" y="'+y1+'" width="'+w+'" height="'+Math.max(1,y2-y1)+'" rx="2" fill="'+col+'"><title>'+money(it[1])+' ₽</title></rect>';
+    s+='<text class="vl" x="'+(x0+w/2)+'" y="'+(y1-5)+'" text-anchor="middle">'+mln(it[1])+'</text>';
+    if(i<steps.length-1) s+='<line x1="'+(x0+w)+'" x2="'+(x0+w+bw*0.36)+'" y1="'+y(run)+'" y2="'+y(run)+'" stroke="#a9a8a1" stroke-dasharray="3 3"/>';
+    var words=it[0].split(' ');
+    words.forEach(function(wd,k){ s+='<text class="ax" x="'+(x0+w/2)+'" y="'+(T+ih+16+k*12)+'" text-anchor="middle" style="font-size:10px">'+esc(wd)+'</text>'; });
+  });
+  $('ch-wf').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" class="cv" preserveAspectRatio="xMidYMid meet">'+s+'</svg>';
+}
+function niceStep(x){ var p=Math.pow(10,Math.floor(Math.log10(x||1))), f=x/p; return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p; }
+
+/* ===================== КНОПКИ ===================== */
+function rebuildAll(){ if(sel>=S.streams.length) sel=0; buildStrip(); buildEditor(); buildCommon(); paint(); }
+document.getElementById('b-savebase').addEventListener('click',function(){ BASE=clone(S); try{ localStorage.setItem(KEYB,JSON.stringify(BASE)); }catch(e){} paint(); toast('Текущие допущения сохранены как база'); });
+document.getElementById('b-reset').addEventListener('click',function(){ S=clone(BASE); save(); rebuildAll(); toast('Возврат к базе'); });
+document.getElementById('b-factory').addEventListener('click',function(){ if(!confirm('Сбросить и базу, и сценарий к заводским значениям?')) return; BASE=factory(); S=clone(BASE); try{ localStorage.removeItem(KEYB); }catch(e){} save(); rebuildAll(); toast('Заводские значения'); });
+document.getElementById('b-export').addEventListener('click',function(){
+  var blob=new Blob([JSON.stringify({base:BASE,scenario:S},null,1)],{type:'application/json'}); var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='kyomei_univer_model.json'; document.body.appendChild(a); a.click(); a.remove();
+});
+document.getElementById('b-import').addEventListener('click',function(){ document.getElementById('f-import').click(); });
+document.getElementById('f-import').addEventListener('change',function(){
+  var f=this.files[0]; if(!f) return; var rd=new FileReader();
+  rd.onload=function(){ try{ var d=JSON.parse(rd.result); if(d.scenario&&d.scenario.streams){ S=d.scenario; if(d.base&&d.base.streams){ BASE=d.base; try{ localStorage.setItem(KEYB,JSON.stringify(BASE)); }catch(e){} } save(); rebuildAll(); toast('Импортировано'); } else toast('Файл не похож на модель'); }catch(e){ toast('Не удалось прочитать файл'); } };
+  rd.readAsText(f); this.value='';
+});
+
+load(); rebuildAll();
+</script>
+</body>
+</html>
