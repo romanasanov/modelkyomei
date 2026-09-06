@@ -124,6 +124,7 @@ input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;ba
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--s1);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.22);margin-top:-6px}
 input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:var(--line-s)}
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--s1);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.22)}
+.hst-legend{display:none}
 .hint{font-size:11.4px;color:var(--ink-3);margin-top:2px;line-height:1.35}
 .kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13px;color:var(--ink-2);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px}
 .kv b{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
@@ -133,6 +134,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .rows{display:flex;flex-direction:column;gap:4px}
 .rw{display:grid;grid-template-columns:28px minmax(0,1fr) 96px 90px 22px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line-s)}
 .rw.staff{grid-template-columns:28px minmax(0,1fr) 58px 96px 90px 22px}
+.rw.hst{grid-template-columns:28px minmax(0,1fr) 46px 56px 52px 66px 84px 22px;gap:6px}
+.rw.hs{grid-template-columns:minmax(0,1fr) 60px 90px 60px 96px} .rw.hs .nm{overflow-wrap:normal;word-break:normal;hyphens:auto} .rw.hs.h span:first-child{text-align:left}
 .rw .nm{font-size:13.5px;font-weight:600;padding:2px 5px;margin:0 -5px;border-radius:5px;min-width:0;overflow-wrap:anywhere}
 .rw .nm:focus{outline:none;background:#fff;box-shadow:0 0 0 2px var(--s1-soft),inset 0 0 0 1px var(--s1)}
 .rw .nm:hover{background:#f4f7fb}
@@ -202,6 +205,12 @@ footer{padding:24px 0 60px;color:var(--ink-3);font-size:12.8px;border-top:1px so
   .ed .sum{grid-template-columns:repeat(2,1fr)}
   .rw{grid-template-columns:26px 1fr 80px 78px 20px;gap:6px}
   .rw.staff{grid-template-columns:26px 1fr 46px 80px 70px 20px}
+  .rw.hst{grid-template-columns:26px 1fr 1fr 1fr 1fr 20px;grid-template-areas:"sw nm nm nm out x" ". c h d r .";gap:5px 6px;padding:7px 0}
+  .rw.hst>.sw{grid-area:sw} .rw.hst>.nm{grid-area:nm} .rw.hst>.out{grid-area:out} .rw.hst>.x{grid-area:x}
+  .rw.hst>input[data-f="c"]{grid-area:c} .rw.hst>input[data-f="h"]{grid-area:h} .rw.hst>input[data-f="d"]{grid-area:d} .rw.hst>input[data-f="r"]{grid-area:r}
+  .rw.hst.h{display:none} .hst-legend{display:grid;grid-template-columns:26px 1fr 1fr 1fr 1fr 20px;gap:6px;font-size:9.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-3);font-weight:700;padding:0 0 2px;text-align:right}
+  .rw.hst.tot{display:flex;justify-content:space-between;gap:12px} .rw.hst.tot>span:empty{display:none} .rw.hst.tot>.nm{flex:1}
+  .rw.hs{grid-template-columns:minmax(0,1fr) 44px 70px 50px 80px;gap:4px;font-size:12.5px}
   .loadbox{grid-template-columns:1fr auto} .loadbox label{grid-column:1/3} .loadbox .h{grid-column:1/3}
   .card{padding:13px 14px}
   .cv{min-width:560px} figure{overflow-x:auto}
@@ -309,8 +318,13 @@ footer{padding:24px 0 60px;color:var(--ink-3);font-size:12.8px;border-top:1px so
       </div>
       <div class="col">
         <div class="card" id="cstaff-card">
-          <h4>Общий персонал, с налогами</h4>
+          <h4>Общий персонал — оклад в месяц, с налогами</h4>
           <div id="cstaff"></div>
+        </div>
+        <div class="card">
+          <h4>Линейный персонал по всем потокам — часы и ставки</h4>
+          <div id="hsum"></div>
+          <div class="hint" style="margin-top:8px">Одинаковые названия ролей в разных потоках складываются. Ставок — это часы, делённые на 165 рабочих часов в месяц: столько людей нужно держать в штате на эту роль.</div>
         </div>
         <div class="card">
           <h4>Постоянные расходы заведения, ₽ в месяц</h4>
@@ -375,6 +389,8 @@ var detN=0; function fid(){ return 'f'+(++detN); }
 var IDGEN=uid;
 function R(n,v,on){ return {id:IDGEN(),n:n,v:v,on:on!==false}; }
 function ST(n,c,s,on){ return {id:IDGEN(),n:n,c:c,s:s,on:on!==false}; }
+function HS(n,c,h,d,r,on){ return {id:IDGEN(),n:n,c:c,h:h,d:d,r:r,on:on!==false}; }
+function hcost(r){ return r.c*r.h*r.d*r.r; }
 function factory(){
   detN=0; IDGEN=fid;
   var F={
@@ -384,27 +400,27 @@ function factory(){
       {id:IDGEN(),on:true,name:'Завтраки мечты',type:'hall',cap:{a:60,b:1,days:30,fill:35},check:900,food:28,
        note:'8:00–12:00, каждый день. Кофе, выпечка, японские завтраки — быстрый чек и утренний поток из ЖК.',
        pct:[R('Эквайринг потока',0,false)],
-       staff:[ST('Повар утренней смены',1,80000),ST('Официант-бариста',1,70000)],
+       staff:[HS('Повар',1,5,30,450),HS('Официант-бариста',1,5,30,350)],
        fix:[R('Промо завтраков: витрина, карточки в ЖК',20000)]},
       {id:IDGEN(),on:true,name:'Обеды мечты',type:'hall',cap:{a:60,b:1.5,days:22,fill:60},check:1100,food:30,
        note:'12:00–16:00 по будням. Сеты-ланчи с фиксированной ценой, офисы и университет.',
        pct:[],
-       staff:[ST('Повар',2,90000),ST('Официант',2,75000)],
+       staff:[HS('Повар',2,5,22,450),HS('Официант',2,5,22,350)],
        fix:[R('Печать ланч-меню, тейбл-тенты',10000),R('Промо ланчей',30000)]},
       {id:IDGEN(),on:true,name:'Ужины мечты',type:'hall',cap:{a:60,b:1.2,days:30,fill:50},check:2900,food:32,
        note:'18:00–23:00, каждый день. Сеты «Хитори» 1 790 – «Накама» 5 990 с игристым, бар.',
        pct:[],
-       staff:[ST('Повар',3,100000),ST('Су-шеф',1,120000),ST('Официант',3,80000),ST('Бармен',1,90000),ST('Хостес',1,60000)],
+       staff:[HS('Повар',3,6.5,30,450),HS('Су-шеф',1,6.5,30,550),HS('Официант',3,6.5,30,350),HS('Бармен',1,6.5,30,400),HS('Хостес',1,5,30,300)],
        fix:[R('Музыка, вечерние события',40000),R('Промо ужинов',60000)]},
       {id:IDGEN(),on:true,name:'Уикэнды мечты',type:'hall',cap:{a:60,b:2,days:8,fill:60},check:2200,food:31,
        note:'Суббота и воскресенье 12:00–18:00. Бранч, семьи с детьми, программа.',
        pct:[],
-       staff:[ST('Повар выходного дня',1,45000),ST('Официант выходного дня',2,35000),ST('Ведущий, детская программа',1,40000)],
+       staff:[HS('Повар',1,7,8,450),HS('Официант',2,7,8,350),HS('Ведущий, детская программа',1,4,8,1000)],
        fix:[R('Программа выходного дня, реквизит',50000)]},
       {id:IDGEN(),on:true,name:'Доставка',type:'dlv',cap:{a:6,b:14,days:30,fill:25},check:2600,food:33,
        note:'10:00–24:00, свой курьер, без агрегаторов. «Доминион» и радиус 500 м от метро.',
        pct:[R('Упаковка',5),R('Курьерам, % от выручки',5)],
-       staff:[ST('Повар доставки',2,90000),ST('Курьер, оклад',2,60000)],
+       staff:[HS('Повар доставки',1,14,30,450),HS('Курьер',1,14,30,350)],
        fix:[R('Сайт и приём заказов',15000),R('Промо в ЖК и районе',40000)]}
     ],
     common:{
@@ -425,6 +441,11 @@ function load(){
   try{ var b=localStorage.getItem(KEYB); BASE=b?JSON.parse(b):factory(); }catch(e){ BASE=factory(); }
   try{ var s=localStorage.getItem(KEY); S=s?JSON.parse(s):clone(BASE); }catch(e){ S=clone(BASE); }
   if(!S||!S.streams) S=clone(BASE);
+  [S,BASE].forEach(migrate);
+}
+function migrate(M){
+  if(!M||!M.streams) return;
+  M.streams.forEach(function(st){ st.staff.forEach(function(r){ if(r.h===undefined){ r.h=8; r.d=st.cap.days; r.r=Math.round((r.s||0)/(8*st.cap.days)/10)*10; delete r.s; } }); });
 }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 function toast(t){ var e=document.getElementById('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(e._t); e._t=setTimeout(function(){ e.classList.remove('on'); },1800); }
@@ -441,7 +462,7 @@ function calcStream(st,load){
   var c=st.cap, cap=c.a*c.b*c.days, fillEff=Math.min(100,c.fill*load/100);
   var units=cap*fillEff/100, rev=units*st.check;
   var cogs=rev*st.food/100, varr=sumOn(st.pct,function(r){ return rev*r.v/100; });
-  var staff=sumOn(st.staff,function(r){ return r.c*r.s; }), fix=sumOn(st.fix,function(r){ return r.v; });
+  var staff=sumOn(st.staff,hcost), fix=sumOn(st.fix,function(r){ return r.v; });
   var ctr=rev-cogs-varr-staff-fix;
   return {cap:cap,fill:fillEff,units:units,rev:rev,cogs:cogs,varr:varr,staff:staff,fix:fix,ctr:ctr,varPct:rev>0?(cogs+varr)/rev*100:0,on:st.on};
 }
@@ -505,27 +526,40 @@ function ctlHTML(id,label,unit,min,max,step,val,hint){
 }
 function rowsHTML(list,kind,scope){
   var h='';
-  if(kind==='staff') h+='<div class="rw staff h"><span></span><span>Роль</span><span>чел</span><span>оклад с налогами</span><span>итого</span><span></span></div>';
+  var hourly=(kind==='staff'&&scope==='s');
+  if(hourly) h+='<div class="rw hst h"><span></span><span>Роль</span><span>чел</span><span>ч/день</span><span>дней</span><span>₽/час</span><span>итого</span><span></span></div><div class="hst-legend"><span></span><span>чел</span><span>ч/день</span><span>дней</span><span>₽/час</span><span></span></div>';
+  else if(kind==='staff') h+='<div class="rw staff h"><span></span><span>Роль</span><span>чел</span><span>оклад с налогами</span><span>итого</span><span></span></div>';
   else h+='<div class="rw h"><span></span><span>Статья</span><span>'+(kind==='pct'?'% выручки':'₽ в мес')+'</span><span>'+(kind==='pct'?'₽ в мес':'')+'</span><span></span></div>';
   list.forEach(function(r){
     var base='data-scope="'+scope+'" data-kind="'+kind+'" data-id="'+r.id+'"';
-    if(kind==='staff'){
-      h+='<div class="rw staff'+(r.on?'':' off')+'" data-row="'+r.id+'"><label class="sw sm"><input type="checkbox" '+base+' data-f="on"'+(r.on?' checked':'')+'><i></i></label>'+
-        '<span class="nm" contenteditable="true" '+base+' data-f="n">'+esc(r.n)+'</span>'+
+    var sw='<label class="sw sm"><input type="checkbox" '+base+' data-f="on"'+(r.on?' checked':'')+'><i></i></label>';
+    var nm='<span class="nm" contenteditable="true" '+base+' data-f="n">'+esc(r.n)+'</span>';
+    var del='<button class="x" '+base+' data-f="del" title="удалить">×</button>';
+    if(hourly){
+      h+='<div class="rw hst'+(r.on?'':' off')+'" data-row="'+r.id+'">'+sw+nm+
+        '<input class="num" '+base+' data-f="c" value="'+r.c+'" step="1" title="человек одновременно">'+
+        '<input class="num" '+base+' data-f="h" value="'+r.h+'" step="0.5" title="часов в день">'+
+        '<input class="num" '+base+' data-f="d" value="'+r.d+'" step="1" title="дней в месяц">'+
+        '<input class="num" '+base+' data-f="r" value="'+r.r+'" step="10" title="ставка в час с налогами">'+
+        '<span class="out" data-out="'+r.id+'">'+money(hcost(r))+'</span>'+del+'</div>';
+    } else if(kind==='staff'){
+      h+='<div class="rw staff'+(r.on?'':' off')+'" data-row="'+r.id+'">'+sw+nm+
         '<input class="num" '+base+' data-f="c" value="'+r.c+'" step="1">'+
         '<input class="num" '+base+' data-f="s" value="'+r.s+'" step="1000">'+
-        '<span class="out" data-out="'+r.id+'">'+money(r.c*r.s)+'</span>'+
-        '<button class="x" '+base+' data-f="del" title="удалить">×</button></div>';
+        '<span class="out" data-out="'+r.id+'">'+money(r.c*r.s)+'</span>'+del+'</div>';
     } else {
-      h+='<div class="rw'+(r.on?'':' off')+'" data-row="'+r.id+'"><label class="sw sm"><input type="checkbox" '+base+' data-f="on"'+(r.on?' checked':'')+'><i></i></label>'+
-        '<span class="nm" contenteditable="true" '+base+' data-f="n">'+esc(r.n)+'</span>'+
+      h+='<div class="rw'+(r.on?'':' off')+'" data-row="'+r.id+'">'+sw+nm+
         '<input class="num" '+base+' data-f="v" value="'+r.v+'" step="'+(kind==='pct'?'0.5':'1000')+'">'+
-        '<span class="out" data-out="'+r.id+'">'+(kind==='pct'?'—':'')+'</span>'+
-        '<button class="x" '+base+' data-f="del" title="удалить">×</button></div>';
+        '<span class="out" data-out="'+r.id+'">'+(kind==='pct'?'—':'')+'</span>'+del+'</div>';
     }
   });
-  var tot=kind==='staff'?sumOn(list,function(r){return r.c*r.s;}):kind==='fix'?sumOn(list,function(r){return r.v;}):null;
-  h+='<div class="rw'+(kind==='staff'?' staff':'')+' tot"><span></span><span class="nm">Итого</span>'+(kind==='staff'?'<span class="out" data-tot="cnt-'+scope+'-'+kind+'">'+sumOn(list,function(r){return r.c;})+'</span>':'')+'<span></span><span class="out" data-tot="'+scope+'-'+kind+'">'+(tot===null?'—':money(tot))+'</span><span></span></div>';
+  if(hourly){
+    var hrs=sumOn(list,function(r){return r.c*r.h*r.d;});
+    h+='<div class="rw hst tot"><span></span><span class="nm">Итого</span><span></span><span></span><span class="out" data-tot="hrs-'+scope+'" style="grid-column:5/7">'+money(hrs)+' ч</span><span class="out" data-tot="'+scope+'-'+kind+'">'+money(sumOn(list,hcost))+'</span><span></span></div>';
+  } else {
+    var tot=kind==='staff'?sumOn(list,function(r){return r.c*r.s;}):kind==='fix'?sumOn(list,function(r){return r.v;}):null;
+    h+='<div class="rw'+(kind==='staff'?' staff':'')+' tot"><span></span><span class="nm">Итого</span>'+(kind==='staff'?'<span class="out" data-tot="cnt-'+scope+'-'+kind+'">'+sumOn(list,function(r){return r.c;})+'</span>':'')+'<span></span><span class="out" data-tot="'+scope+'-'+kind+'">'+(tot===null?'—':money(tot))+'</span><span></span></div>';
+  }
   h+='<button class="addrow" data-add="'+kind+'" data-scope="'+scope+'">+ строка</button>';
   return h;
 }
@@ -561,7 +595,7 @@ function buildEditor(){
           '<div class="kv" style="margin-bottom:12px"><span>Себестоимость продуктов</span><b id="ec-cogs">—</b></div>'+
           '<h4>Переменные, % от выручки потока</h4><div class="rows" id="rows-pct">'+rowsHTML(st.pct,'pct','s')+'</div>'+
         '</div>'+
-        '<div class="card"><h4>Персонал потока, с налогами</h4><div class="rows" id="rows-staff">'+rowsHTML(st.staff,'staff','s')+'</div></div>'+
+        '<div class="card"><h4>Персонал потока — почасово, ставка с налогами</h4><div class="rows" id="rows-staff">'+rowsHTML(st.staff,'staff','s')+'</div></div>'+
         '<div class="card"><h4>Накладные потока, ₽ в месяц</h4><div class="rows" id="rows-fix">'+rowsHTML(st.fix,'fix','s')+'</div></div>'+
       '</div>'+
     '</div></div>';
@@ -599,7 +633,7 @@ function bindRows(root,st){
   root.querySelectorAll('.addrow').forEach(function(b){
     b.addEventListener('click',function(){
       var scope=b.dataset.scope, kind=b.dataset.add, l=listOf(scope,kind);
-      l.push(kind==='staff'?ST('Новая роль',1,60000):kind==='pct'?R('Новая статья',1):R('Новая статья',10000));
+      l.push(kind==='staff'?(scope==='s'?HS('Новая роль',1,6,S.streams[sel].cap.days,400):ST('Новая роль',1,60000)):kind==='pct'?R('Новая статья',1):R('Новая статья',10000));
       save(); rebuildRows(scope,kind); paint();
       var last=l[l.length-1], nm=document.querySelector('.rw[data-row="'+last.id+'"] .nm'); if(nm){ nm.focus(); try{ document.execCommand('selectAll',false,null); }catch(e){} }
     });
@@ -651,14 +685,14 @@ function paint(){
   var st=S.streams[sel]; if(st&&$('es-rev')){ var r=C.streams[sel];
     set('es-rev',mln(r.rev)+' млн'); set('es-units',Math.round(r.units).toLocaleString('ru-RU')+' '+LBL[st.type].u+' · '+pc(r.fill,0)+' от мощности');
     set('es-var',mln(r.cogs+r.varr)+' млн'); set('es-var-s',pc(r.varPct)+' выручки');
-    set('es-staff',mln(r.staff)+' млн'); set('es-staff-s',pc(r.rev>0?r.staff/r.rev*100:0)+' выручки');
+    set('es-staff',mln(r.staff)+' млн'); set('es-staff-s',pc(r.rev>0?r.staff/r.rev*100:0)+' выручки · '+money(sumOn(st.staff,function(x){return x.c*x.h*x.d;}))+' ч');
     set('es-fix',money(r.fix));
     set('es-ctr',mln(r.ctr)+' млн'); $('es-ctr').className='v '+(r.ctr>=0?'pos':'neg'); set('es-ctr-s',pc(r.rev>0?r.ctr/r.rev*100:0)+' выручки');
     set('ec-cap',Math.round(r.cap).toLocaleString('ru-RU')); set('ec-units',Math.round(r.units).toLocaleString('ru-RU')); set('ec-rev',money(r.rev)); set('ec-cogs',money(r.cogs)); set('ed-load',S.load+'%');
     st.pct.forEach(function(p){ var o=document.querySelector('#rows-pct [data-out="'+p.id+'"]'); if(o) o.textContent=money(r.rev*p.v/100); });
-    st.staff.forEach(function(p){ var o=document.querySelector('#rows-staff [data-out="'+p.id+'"]'); if(o) o.textContent=money(p.c*p.s); });
-    var t; t=document.querySelector('[data-tot="s-staff"]'); if(t) t.textContent=money(sumOn(st.staff,function(x){return x.c*x.s;}));
-    t=document.querySelector('[data-tot="cnt-s-staff"]'); if(t) t.textContent=sumOn(st.staff,function(x){return x.c;});
+    st.staff.forEach(function(p){ var o=document.querySelector('#rows-staff [data-out="'+p.id+'"]'); if(o) o.textContent=money(hcost(p)); });
+    var t; t=document.querySelector('[data-tot="s-staff"]'); if(t) t.textContent=money(sumOn(st.staff,hcost));
+    t=document.querySelector('[data-tot="hrs-s"]'); if(t) t.textContent=money(sumOn(st.staff,function(x){return x.c*x.h*x.d;}))+' ч';
     t=document.querySelector('[data-tot="s-fix"]'); if(t) t.textContent=money(sumOn(st.fix,function(x){return x.v;}));
     t=document.querySelector('[data-tot="s-pct"]'); if(t) t.textContent=money(r.varr);
   }
@@ -669,9 +703,21 @@ function paint(){
   t=document.querySelector('[data-tot="cnt-c-staff"]'); if(t) t.textContent=sumOn(S.common.staff,function(x){return x.c;});
   t=document.querySelector('[data-tot="c-fix"]'); if(t) t.textContent=money(C.cFix);
   t=document.querySelector('[data-tot="c-pct"]'); if(t) t.textContent=money(C.cPct);
+  paintHsum();
   set('fin-int',money(C.interest)+' ₽'); set('fin-int-y',money(C.interest*12)+' ₽');
   set('fin-pb',isFinite(C.pb)?fmtMonths(C.pb):'не окупается'); set('fin-pb2',isFinite(C.pb2)?fmtMonths(C.pb2):'—');
   buildOPU(C,B); paintCards(C,B); drawStreams(C); drawWF(C); verdict(C,B);
+}
+function paintHsum(){
+  var box=$('hsum'); if(!box) return;
+  var agg={}, order=[];
+  S.streams.forEach(function(st){ if(!st.on) return; st.staff.forEach(function(r){ if(!r.on) return; var k=r.n.trim().toLowerCase(); if(!agg[k]){ agg[k]={n:r.n.trim(),h:0,c:0,streams:{}}; order.push(k); } agg[k].h+=r.c*r.h*r.d; agg[k].c+=hcost(r); agg[k].streams[st.name]=1; }); });
+  if(!order.length){ box.innerHTML='<p class="mut sm">Потоки выключены или персонал не задан.</p>'; return; }
+  var h='<div class="rw hs h"><span>Роль</span><span>потоков</span><span>часов/мес</span><span>ставок</span><span>₽/мес</span></div>', H=0, Cc=0;
+  order.forEach(function(k){ var a=agg[k]; H+=a.h; Cc+=a.c;
+    h+='<div class="rw hs"><span class="nm" style="cursor:default">'+esc(a.n)+'</span><span class="out">'+Object.keys(a.streams).length+'</span><span class="out">'+money(a.h)+'</span><span class="out">'+(a.h/165).toFixed(1).replace('.',',')+'</span><span class="out">'+money(a.c)+'</span></div>'; });
+  h+='<div class="rw hs tot"><span class="nm">Итого</span><span></span><span class="out">'+money(H)+'</span><span class="out">'+(H/165).toFixed(1).replace('.',',')+'</span><span class="out">'+money(Cc)+'</span></div>';
+  box.innerHTML=h;
 }
 function fmtMonths(m){ if(m<1) return '< 1 мес'; if(m<24) return m.toFixed(1).replace('.',',')+' мес'; return (m/12).toFixed(1).replace('.',',')+' лет'; }
 
